@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Para Boo ✨</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+:root{
+  --purple:#b96eff;--purple2:#9333ea;--purple3:#7c3aed;
+  --pink:#f472b6;--pink2:#ec4899;--rose:#fda4af;
+  --lilac:#ddd6fe;--lavender:#ede9fe;
+  --bg:#080010;--bg2:#0f0018;--bg3:#150020;
+  --glass:rgba(120,60,200,0.1);--glass2:rgba(180,120,255,0.08);
+  --text:#f3e8ff;--text2:#d8b4fe;--text3:#c4b5fd;
+  --gold:#fbbf24;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:'Georgia',serif;color:var(--text);}
+
+#bg-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+
+/* BOTÓN FLOTANTE AUDIO */
+.audio-toggle {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 1000;
+  background: rgba(15, 0, 30, 0.75);
+  border: 1px solid rgba(185, 110, 255, 0.3);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 16px;
+  transition: all 0.3s ease;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 0 15px rgba(147, 51, 234, 0.25);
+}
+.audio-toggle:active { transform: scale(0.9); }
+
+/* PANTALLAS */
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10;opacity:0;pointer-events:none;transition:opacity 0.8s ease;padding:20px;overflow-y:auto;}
+.screen.active{opacity:1;pointer-events:all;}
+
+/* CRISTAL */
+.glass-card{background:rgba(15,0,30,0.88);border:1px solid rgba(185,110,255,0.22);border-radius:28px;backdrop-filter:blur(20px);padding:26px 22px;max-width:390px;width:100%;box-shadow:0 0 60px rgba(147,51,234,0.15),inset 0 0 40px rgba(147,51,234,0.03);}
+
+/* TIPOGRAFÍA */
+.label-magic{font-size:11px;letter-spacing:4px;text-transform:uppercase;color:var(--purple);opacity:0.7;text-align:center;margin-bottom:16px;}
+.big-title{font-size:26px;color:#fff;text-align:center;line-height:1.4;text-shadow:0 0 30px rgba(185,110,255,0.5);}
+.body-text{font-size:15px;line-height:2;color:var(--text2);text-align:center;}
+.em{color:var(--pink);font-style:normal;}
+.em2{color:var(--purple);font-style:normal;}
+.hidden{display:none!important;}
+
+/* BOTONES */
+.choice-btn{display:block;width:100%;padding:18px 16px;margin:10px 0;border-radius:22px;border:1.5px solid;background:rgba(0,0,0,0.35);font-family:'Georgia',serif;font-size:16px;color:var(--text);cursor:pointer;transition:all 0.35s ease;text-align:center;position:relative;overflow:hidden;}
+.choice-btn:active {transform:scale(0.97);}
+.btn-final{border-color:var(--gold);color:var(--gold);box-shadow:0 0 25px rgba(251,191,36,0.25);font-weight:bold;}
+
+.back-btn{background:transparent;border:1px solid rgba(185,110,255,0.25);color:var(--text3);padding:8px 18px;border-radius:16px;font-family:'Georgia',serif;font-size:13px;cursor:pointer;transition:all 0.2s;}
+.back-btn:active{opacity:0.6;}
+
+/* CONTADOR */
+.counter-bar{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0 4px;}
+.counter-text{font-size:12px;color:var(--text3);letter-spacing:1px;}
+.counter-dots{display:flex;gap:4px;}
+.cdot{width:8px;height:8px;border-radius:50%;border:1.5px solid rgba(185,110,255,0.4);background:transparent;transition:all 0.4s ease;}
+.cdot.lit{background:var(--purple);border-color:var(--purple);box-shadow:0 0 8px var(--purple);}
+
+.progress-hint{font-size:11px;color:rgba(185,110,255,0.4);text-align:center;margin-top:10px;animation:blinkHint 3s ease-in-out infinite;}
+@keyframes blinkHint{0%,100%{opacity:0.3;}50%{opacity:0.8;}}
+
+/* ===================== PANTALLA DE SELECCIÓN ===================== */
+#s-choose{background:transparent; overflow-y: auto;}
+#choose-wrap{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;padding:20px 10px;}
+.choose-title{font-size:13px;letter-spacing:3px;text-transform:uppercase;color:var(--purple);opacity:0.7;text-align:center;margin-bottom:6px;}
+.choose-subtitle{font-size:15px;color:var(--text2);text-align:center;line-height:1.8;margin-bottom:20px;max-width:280px;}
+
+.organs-row{display:flex;justify-content:center;align-items:flex-end;gap:35px;width:100%;margin-bottom:12px;}
+.organ-tap{cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;transition:transform 0.25s ease;}
+.organ-tap:active{transform:scale(0.93);}
+.organ-label{font-size:13px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;opacity:0.85;font-weight:bold;}
+.organ-svg-wrap{position:relative;transition:filter 0.3s ease;}
+
+/* BITÁCORA / ÁLBUM */
+.album-section {width:100%; max-width:360px; margin-top:24px; background:rgba(15,0,32,0.55); border:1px solid rgba(185,110,255,0.15); border-radius:20px; padding:16px; backdrop-filter:blur(10px);}
+.album-title {font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--text3); text-align:center; margin-bottom:12px; opacity:0.8;}
+.album-grid {display:grid; grid-template-columns: repeat(5, 1fr); gap:8px; justify-items:center;}
+.album-slot {width:44px; height:44px; border-radius:12px; background:rgba(255,255,255,0.02); border:1px dashed rgba(185,110,255,0.18); display:flex; align-items:center; justify-content:center; font-size:16px; transition:all 0.3s ease;}
+.album-slot.unlocked {background:rgba(147,51,234,0.15); border:1px solid rgba(185,110,255,0.5); color:#fff; cursor:pointer; box-shadow:0 0 12px rgba(185,110,255,0.15);}
+.album-slot.unlocked:active {transform:scale(0.9);}
+
+#zoom-overlay{position:fixed;inset:0;z-index:100;pointer-events:none;display:flex;align-items:center;justify-content:center;background:transparent;transition:background 0.5s ease;}
+#zoom-overlay.fading{background:rgba(8,0,16,1);}
+
+/* ===================== PANTALLAS CORAZÓN / CEREBRO ===================== */
+#s-heart, #s-brain{padding:0;overflow:hidden;}
+.organ-screen-inner{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;padding:16px 12px;height:100%;}
+.organ-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;width:100%;}
+.organ-title-text{flex:1;text-align:center;font-size:16px;color:#fff;letter-spacing:1px;}
+
+.organ-svg-stage{position:relative;width:100%;flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.organ-main-svg{width:100%;max-width:320px;height:auto;cursor:pointer;transition:transform 0.6s cubic-bezier(0.25,0.46,0.45,0.94), filter 0.4s ease;transform-origin:center center;}
+
+/* ZONAS TOCABLES FIXED */
+.zone-hit{
+  position:absolute;border-radius:50%;
+  cursor:pointer;
+  pointer-events: auto !important; /* SOLUCIÓN AL BUG */
+  background:radial-gradient(circle, rgba(255,255,255,0.12) 0%, transparent 75%);
+  border:1.5px solid rgba(255,255,255,0.25);
+  display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:2px;
+  box-shadow: 0 0 10px rgba(255,255,255,0.05);
+  transition:all 0.3s;
+  animation:zonePulse 3s ease-in-out infinite;
+}
+.zone-hit:nth-child(2n){animation-delay:-1s;}
+.zone-hit:nth-child(3n){animation-delay:-2s;}
+@keyframes zonePulse{
+  0%,100%{transform:translate(-50%,-50%) scale(1); opacity:0.85;}
+  50%{transform:translate(-50%,-50%) scale(1.08); opacity:1;}
+}
+.zone-hit:active{transform:translate(-50%,-50%) scale(0.9)!important;}
+.zone-hit.explored{border-color:currentColor;box-shadow:0 0 18px currentColor;}
+.zone-icon{font-size:16px;line-height:1;pointer-events:none;}
+.zone-label{font-size:8px;color:rgba(255,255,255,0.85);text-align:center;line-height:1.1;max-width:55px;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,0.95);margin-top:2px;}
+.zone-hit.explored .zone-label{color:var(--lilac); font-weight:bold;}
+
+/* ===================== NOVELA VISUAL ===================== */
+#vn-overlay{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;background:rgba(4,0,12,0.96);opacity:0;pointer-events:none;transition:opacity 0.4s ease;}
+#vn-overlay.active{opacity:1;pointer-events:all;}
+#vn-canvas-bg{position:absolute;inset:0;pointer-events:none;}
+#vn-stage{position:relative;z-index:2;flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding-top:20px;}
+#vn-big-icon{font-size:76px;animation:vnFloat 3s ease-in-out infinite;filter:drop-shadow(0 0 25px rgba(185,110,255,0.6));}
+@keyframes vnFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-12px);}}
+#vn-aura{width:150px;height:150px;border-radius:50%;position:absolute;filter:blur(45px);opacity:0.22;pointer-events:none;}
+
+#vn-bottom{position:relative;z-index:2;padding:0 16px 24px;}
+#vn-dialog{background:rgba(8,0,20,0.94);border:1px solid rgba(185,110,255,0.35);border-radius:22px;padding:22px 20px 16px;position:relative;box-shadow:0 0 40px rgba(147,51,234,0.15);}
+#vn-speaker{font-size:11px;color:var(--purple);letter-spacing:2.5px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+#vn-speaker::before{content:'';display:inline-block;width:18px;height:1px;background:var(--purple);opacity:0.6;}
+#vn-text{font-size:15px;line-height:1.9;color:var(--text2);min-height:85px;}
+#vn-tap-hint{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:12px;font-size:12px;color:var(--text3);opacity:0.6;animation:blinkHint 2s ease-in-out infinite;}
+
+/* SCENE ESPECIAL */
+#special-scene{position:fixed;inset:0;z-index:300;background:rgba(4,0,12,0.98);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 24px;opacity:0;pointer-events:none;transition:opacity 0.6s;}
+#special-scene.active{opacity:1;pointer-events:all;}
+.special-icon{font-size:56px;display:block;text-align:center;margin-bottom:16px;animation:vnFloat 3s ease-in-out infinite;}
+.special-title{font-size:22px;color:#fff;text-align:center;margin-bottom:16px;text-shadow:0 0 25px var(--purple);}
+.special-text{font-size:15px;line-height:2.1;color:var(--text2);text-align:center;max-width:310px;white-space:pre-line;}
+.special-continue{background:transparent;border:1px solid rgba(185,110,255,0.4);color:var(--text2);padding:12px 32px;border-radius:20px;font-family:'Georgia',serif;font-size:14px;cursor:pointer;margin-top:24px;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:none;}}
+.fade-up{animation:fadeUp 0.7s ease forwards;}
+@keyframes heartBeat{0%,100%{transform:scale(1);}14%{transform:scale(1.05);}28%{transform:scale(1);}42%{transform:scale(1.03);}70%{transform:scale(1);}}
+.beating{animation:heartBeat 1.5s ease-in-out infinite;}
+
+#final-note{background:rgba(255,200,255,0.04);border:1px solid rgba(244,114,182,0.3);border-radius:20px;padding:22px;margin:16px 0;max-width:310px;}
+#final-note p{font-size:15px;line-height:2.1;color:#fff;text-align:center;white-space:pre-line;}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div id="zoom-overlay"></div>
+
+<!-- COMPONENTE FLOTANTE DE MÚSICA -->
+<div class="audio-toggle" id="audio-toggle-btn">🔇</div>
+
+<!-- ===================== SCREEN: INTRO ===================== -->
+<div class="screen active" id="s-intro">
+  <div class="glass-card fade-up">
+    <div class="label-magic">✦ Una experiencia para ✦</div>
+
+    <svg viewBox="0 0 320 155" width="100%" style="margin-bottom:14px;border-radius:16px;overflow:visible;">
+      <defs>
+        <radialGradient id="deskGlow" cx="50%" cy="80%" r="60%">
+          <stop offset="0%" stop-color="#3b0070" stop-opacity="0.6"/>
+          <stop offset="100%" stop-color="#080010" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="320" height="155" fill="#0a0015" rx="16"/>
+      <rect x="0" y="118" width="320" height="37" fill="#110020"/>
+      <rect x="20" y="116" width="280" height="7" fill="#1e0035" rx="4"/>
+      <rect x="40" y="68" width="90" height="52" fill="#1a0030" rx="4" transform="rotate(-5,85,94)"/>
+      <rect x="50" y="63" width="90" height="52" fill="#200038" rx="4" transform="rotate(3,95,89)"/>
+      <line x1="58" y1="76" x2="110" y2="74" stroke="rgba(185,110,255,0.2)" stroke-width="1"/>
+      <line x1="58" y1="82" x2="108" y2="80" stroke="rgba(185,110,255,0.15)" stroke-width="1"/>
+      <line x1="58" y1="88" x2="105" y2="86" stroke="rgba(185,110,255,0.1)" stroke-width="1"/>
+      <rect x="140" y="93" width="70" height="5" fill="#c4a020" rx="2" transform="rotate(-20,175,95)"/>
+      <polygon points="140,93 140,98 132,95" fill="#f4c040" transform="rotate(-20,175,95)"/>
+      <ellipse cx="200" cy="103" rx="28" ry="18" fill="#1e003a"/>
+      <circle cx="200" cy="86" r="16" fill="#c8956a"/>
+      <ellipse cx="200" cy="74" rx="16" ry="8" fill="#3d2010"/>
+      <ellipse cx="188" cy="78" rx="8" ry="6" fill="#3d2010"/>
+      <path d="M193,87 Q196,85 199,87" stroke="#8b5e3c" stroke-width="1.2" fill="none"/>
+      <path d="M203,87 Q206,85 209,87" stroke="#8b5e3c" stroke-width="1.2" fill="none"/>
+      <text x="220" y="73" fill="rgba(185,110,255,0.5)" font-size="10" font-family="Georgia">z</text>
+      <text x="228" y="66" fill="rgba(185,110,255,0.4)" font-size="8" font-family="Georgia">z</text>
+      <text x="234" y="60" fill="rgba(185,110,255,0.3)" font-size="6" font-family="Georgia">z</text>
+      <circle cx="80" cy="48" r="8" fill="#9333ea" opacity="0.9">
+        <animate attributeName="r" values="8;10;8" dur="2s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="80" cy="48" r="14" fill="none" stroke="#b96eff" stroke-width="1" opacity="0.4">
+        <animate attributeName="r" values="10;18;10" dur="2s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.5;0;0.5" dur="2s" repeatCount="indefinite"/>
+      </circle>
+      <text x="80" y="52" text-anchor="middle" fill="white" font-size="9" font-family="Georgia">✦</text>
+      <ellipse cx="160" cy="128" rx="100" ry="20" fill="url(#deskGlow)"/>
+    </svg>
+
+    <div class="body-text" style="margin-bottom:14px;">
+      Daniel se quedó dormido sobre su escritorio.<br>
+      Entre hojas, dibujos y pensamientos sin terminar,<br>
+      una pequeña <span class="em2">estrella morada</span> apareció.
+    </div>
+    <div style="background:rgba(147,51,234,0.07);border:1px solid rgba(185,110,255,0.18);border-radius:16px;padding:18px;margin-bottom:18px;">
+      <div class="body-text" id="intro-typewriter" style="text-align:left;white-space:pre-line;font-size:14px;line-height:1.85;color:var(--text2);"></div>
+    </div>
+    <button class="choice-btn" id="btn-begin" style="border-color:rgba(185,110,255,0.5);opacity:0;pointer-events:none;transition:opacity 0.5s;">
+      ✨ Entrar al mundo de Daniel
+    </button>
+  </div>
+</div>
+
+<!-- ===================== SCREEN: CHOOSE ===================== -->
+<div class="screen" id="s-choose">
+  <div id="choose-wrap">
+    <div class="choose-title">✦ Boo, hada de los recuerdos ✦</div>
+    <div class="choose-subtitle">
+      Dos lugares esperan ser explorados.<br>
+      Toca uno para entrar.
+    </div>
+
+    <div class="organs-row">
+      <!-- CORAZÓN -->
+      <div class="organ-tap" id="choose-heart">
+        <div class="organ-svg-wrap" id="choose-heart-svg-wrap">
+          <svg class="beating" viewBox="0 0 200 190" width="145" style="filter:drop-shadow(0 0 18px rgba(244,114,182,0.45));">
+            <defs>
+              <radialGradient id="chgrad" cx="50%" cy="40%" r="60%">
+                <stop offset="0%" stop-color="#f472b6" stop-opacity="0.9"/>
+                <stop offset="100%" stop-color="#9d174d" stop-opacity="0.75"/>
+              </radialGradient>
+            </defs>
+            <path d="M100,168 C100,168 13,110 13,57 C13,32 30,19 50,19 C67,19 82,28 100,44 C118,28 133,19 150,19 C170,19 187,32 187,57 C187,110 100,168 100,168 Z" fill="url(#chgrad)"/>
+            <ellipse cx="70" cy="43" rx="12" ry="7" fill="rgba(255,220,235,0.14)" transform="rotate(-30,70,43)"/>
+          </svg>
+        </div>
+        <div class="organ-label">❤️ Corazón</div>
+      </div>
+
+      <!-- CEREBRO -->
+      <div class="organ-tap" id="choose-brain">
+        <div class="organ-svg-wrap" id="choose-brain-svg-wrap">
+          <svg viewBox="0 0 200 175" width="145" style="filter:drop-shadow(0 0 18px rgba(147,51,234,0.45));">
+            <defs>
+              <radialGradient id="cbgrad" cx="50%" cy="40%" r="60%">
+                <stop offset="0%" stop-color="#a855f7" stop-opacity="0.9"/>
+                <stop offset="100%" stop-color="#4c1d95" stop-opacity="0.8"/>
+              </radialGradient>
+            </defs>
+            <path d="M99,24 C67,24 33,41 25,67 C17,94 25,128 43,145 C57,156 74,162 93,162 L99,162 Z" fill="url(#cbgrad)"/>
+            <path d="M101,24 C133,24 167,41 175,67 C183,94 175,128 157,145 C143,156 126,162 107,162 L101,162 Z" fill="url(#cbgrad)"/>
+            <path d="M100,20 C100,20 99,91 99,162 M100,20 C100,20 101,91 101,162" stroke="rgba(200,170,255,0.2)" stroke-width="2" fill="none"/>
+            <path d="M53,54 Q63,47 77,52 Q87,57 81,67 Q70,77 56,72 Q43,66 53,54 Z" fill="none" stroke="rgba(200,170,255,0.2)" stroke-width="1.5"/>
+            <path d="M43,87 Q53,79 67,84 Q79,89 73,100 Q63,110 50,106 Q37,99 43,87 Z" fill="none" stroke="rgba(200,170,255,0.2)" stroke-width="1.5"/>
+            <path d="M147,54 Q137,47 123,52 Q113,57 119,67 Q130,77 144,72 Q157,66 147,54 Z" fill="none" stroke="rgba(200,170,255,0.2)" stroke-width="1.5"/>
+            <path d="M157,87 Q147,79 133,84 Q121,89 127,100 Q137,110 150,106 Q163,99 157,87 Z" fill="none" stroke="rgba(200,170,255,0.2)" stroke-width="1.5"/>
+            <ellipse cx="70" cy="40" rx="11" ry="6" fill="rgba(220,200,255,0.14)" transform="rotate(-20,70,40)"/>
+            <ellipse cx="130" cy="40" rx="11" ry="6" fill="rgba(220,200,255,0.14)" transform="rotate(20,130,40)"/>
+          </svg>
+        </div>
+        <div class="organ-label">🧠 Mente</div>
+      </div>
+    </div>
+
+    <!-- BITÁCORA / ALBUM DE RECUERDOS -->
+    <div class="album-section">
+      <div class="album-title">⭐ Bitácora Estelar (Recuerdos)</div>
+      <div class="album-grid" id="album-grid">
+        <!-- Generado dinámicamente por JS -->
+      </div>
+    </div>
+
+    <div id="btn-final-wrap" class="hidden" style="margin-top:16px;width:100%;max-width:320px;">
+      <button class="choice-btn btn-final" id="go-final">⭐ Ver el mensaje final</button>
+    </div>
+    <div id="choose-hint" style="margin-top:10px;">✦ Explora el corazón y la mente ✦</div>
+  </div>
+</div>
+
+<!-- ===================== SCREEN: HEART ===================== -->
+<div class="screen" id="s-heart">
+  <div class="organ-screen-inner">
+    <div class="organ-header">
+      <button class="back-btn" id="back-heart">← Salir</button>
+      <div class="organ-title-text" style="text-shadow:0 0 20px var(--pink); color: #fda4af;">❤️ El Corazón de Daniel</div>
+    </div>
+    <div class="counter-bar">
+      <span class="counter-text" id="heart-count-text">0 / 10</span>
+      <div class="counter-dots" id="heart-dots"></div>
+    </div>
+
+    <div class="organ-svg-stage" id="heart-stage">
+      <svg class="beating organ-main-svg" id="heart-svg" viewBox="0 0 300 280" style="filter:drop-shadow(0 0 22px rgba(244,114,182,0.38));">
+        <defs>
+          <radialGradient id="hgrad" cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stop-color="#f472b6" stop-opacity="0.88"/>
+            <stop offset="100%" stop-color="#9d174d" stop-opacity="0.72"/>
+          </radialGradient>
+          <radialGradient id="hgrad2" cx="30%" cy="30%" r="50%">
+            <stop offset="0%" stop-color="#fda4af" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#f472b6" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="hglow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <path d="M150,250 C150,250 20,165 20,85 C20,48 45,28 75,28 C100,28 122,42 150,65 C178,42 200,28 225,28 C255,28 280,48 280,85 C280,165 150,250 150,250 Z" fill="url(#hgrad)" filter="url(#hglow)"/>
+        <path d="M150,250 C150,250 20,165 20,85 C20,48 45,28 75,28 C100,28 122,42 150,65 C178,42 200,28 225,28 C255,28 280,48 280,85 C280,165 150,250 150,250 Z" fill="url(#hgrad2)"/>
+        <ellipse cx="105" cy="65" rx="18" ry="10" fill="rgba(255,220,235,0.12)" transform="rotate(-30,105,65)"/>
+        <path d="M150,70 Q140,100 145,130 Q150,155 150,175" stroke="rgba(255,200,220,0.08)" stroke-width="1.5" fill="none"/>
+        <path d="M110,90 Q130,110 145,130" stroke="rgba(255,200,220,0.07)" stroke-width="1" fill="none"/>
+        <path d="M190,90 Q170,110 155,130" stroke="rgba(255,200,220,0.07)" stroke-width="1" fill="none"/>
+      </svg>
+      <!-- Zonas interactivas -->
+      <div id="heart-zones"></div>
+    </div>
+    <div class="progress-hint">✦ Toca cada parte flotante del corazón ✦</div>
+  </div>
+</div>
+
+<!-- ===================== SCREEN: BRAIN ===================== -->
+<div class="screen" id="s-brain">
+  <div class="organ-screen-inner">
+    <div class="organ-header">
+      <button class="back-btn" id="back-brain">← Salir</button>
+      <div class="organ-title-text" style="text-shadow:0 0 20px var(--purple); color: #c4b5fd;">🧠 La Mente de Daniel</div>
+    </div>
+    <div class="counter-bar">
+      <span class="counter-text" id="brain-count-text">0 / 10</span>
+      <div class="counter-dots" id="brain-dots"></div>
+    </div>
+
+    <div class="organ-svg-stage" id="brain-stage">
+      <svg id="brain-svg" class="organ-main-svg" viewBox="0 0 300 260" style="filter:drop-shadow(0 0 20px rgba(147,51,234,0.42));">
+        <defs>
+          <radialGradient id="bgrad" cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stop-color="#a855f7" stop-opacity="0.88"/>
+            <stop offset="100%" stop-color="#4c1d95" stop-opacity="0.78"/>
+          </radialGradient>
+          <radialGradient id="bgrad2" cx="35%" cy="30%" r="50%">
+            <stop offset="0%" stop-color="#ddd6fe" stop-opacity="0.18"/>
+            <stop offset="100%" stop-color="#a855f7" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="bglow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <path d="M148,35 C100,35 50,60 38,100 C26,140 38,190 65,215 C85,232 112,240 140,240 L148,240 Z" fill="url(#bgrad)" filter="url(#bglow)"/>
+        <path d="M152,35 C200,35 250,60 262,100 C274,140 262,190 235,215 C215,232 188,240 160,240 L152,240 Z" fill="url(#bgrad)" filter="url(#bglow)"/>
+        <path d="M148,35 C100,35 50,60 38,100 C26,140 38,190 65,215 C85,232 112,240 140,240 L148,240 Z" fill="url(#bgrad2)"/>
+        <path d="M152,35 C200,35 250,60 262,100 C274,140 262,190 235,215 C215,232 188,240 160,240 L152,240 Z" fill="url(#bgrad2)"/>
+        <path d="M150,30 L150,240" stroke="rgba(200,170,255,0.2)" stroke-width="2" fill="none"/>
+        <path d="M80,80 Q95,70 115,78 Q130,85 120,100 Q105,115 85,108 Q65,100 80,80 Z" fill="none" stroke="rgba(200,170,255,0.18)" stroke-width="1.5"/>
+        <path d="M65,130 Q80,118 100,125 Q118,132 110,150 Q95,165 75,158 Q55,148 65,130 Z" fill="none" stroke="rgba(200,170,255,0.18)" stroke-width="1.5"/>
+        <path d="M220,80 Q205,70 185,78 Q170,85 180,100 Q195,115 215,108 Q235,100 220,80 Z" fill="none" stroke="rgba(200,170,255,0.18)" stroke-width="1.5"/>
+        <path d="M235,130 Q220,118 200,125 Q182,132 190,150 Q205,165 225,158 Q245,148 235,130 Z" fill="none" stroke="rgba(200,170,255,0.18)" stroke-width="1.5"/>
+        <path d="M90,175 Q110,162 130,170 Q148,178 140,195 Q125,210 105,204 Q85,196 90,175 Z" fill="none" stroke="rgba(200,170,255,0.12)" stroke-width="1.5"/>
+        <path d="M210,175 Q190,162 170,170 Q152,178 160,195 Q175,210 195,204 Q215,196 210,175 Z" fill="none" stroke="rgba(200,170,255,0.12)" stroke-width="1.5"/>
+        <g id="sparks" opacity="0.7">
+          <line x1="90" y1="95" x2="115" y2="85" stroke="rgba(220,200,255,0.7)" stroke-width="1.5" id="sp1"/>
+          <line x1="80" y1="145" x2="108" y2="138" stroke="rgba(220,200,255,0.6)" stroke-width="1.5" id="sp2"/>
+          <line x1="210" y1="95" x2="185" y2="85" stroke="rgba(220,200,255,0.7)" stroke-width="1.5" id="sp3"/>
+          <line x1="220" y1="145" x2="195" y2="138" stroke="rgba(220,200,255,0.6)" stroke-width="1.5" id="sp4"/>
+          <circle cx="115" cy="85" r="2" fill="rgba(220,200,255,0.8)" id="sp5"/>
+          <circle cx="185" cy="85" r="2" fill="rgba(220,200,255,0.8)" id="sp6"/>
+        </g>
+        <ellipse cx="105" cy="60" rx="16" ry="9" fill="rgba(220,200,255,0.12)" transform="rotate(-20,105,60)"/>
+        <ellipse cx="195" cy="60" rx="16" ry="9" fill="rgba(220,200,255,0.12)" transform="rotate(20,195,60)"/>
+      </svg>
+      <div id="brain-zones"></div>
+    </div>
+    <div class="progress-hint">✦ Toca cada región de la mente ✦</div>
+  </div>
+</div>
+
+<!-- ===================== VN OVERLAY (Novela Visual) ===================== -->
+<div id="vn-overlay">
+  <canvas id="vn-canvas-bg"></canvas>
+  <div id="vn-aura"></div>
+  <div id="vn-stage">
+    <div id="vn-big-icon"></div>
+  </div>
+  <div id="vn-bottom">
+    <div id="vn-dialog">
+      <div id="vn-speaker"></div>
+      <div id="vn-text"></div>
+      <div id="vn-tap-hint">continuar →</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SPECIAL SCENE ===================== -->
+<div id="special-scene">
+  <div class="special-icon" id="ss-icon"></div>
+  <div class="special-title" id="ss-title"></div>
+  <div class="special-text" id="ss-text"></div>
+  <button class="special-continue" id="ss-continue">Continuar →</button>
+</div>
+
+<!-- ===================== SCREEN: FINAL ===================== -->
+<div class="screen" id="s-final">
+  <div style="width:100%;max-width:340px;text-align:center;padding:20px;">
+    <svg viewBox="0 0 300 140" width="100%" style="margin-bottom:18px;border-radius:16px;">
+      <defs>
+        <radialGradient id="dawnG" cx="50%" cy="0%" r="80%">
+          <stop offset="0%" stop-color="#b96eff" stop-opacity="0.15"/>
+          <stop offset="100%" stop-color="#080010" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="300" height="140" fill="#0a0015" rx="14"/>
+      <rect x="0" y="90" width="300" height="50" fill="#110020" rx="0"/>
+      <rect x="20" y="88" width="260" height="6" fill="#130020" rx="3"/>
+      <rect x="30" y="55" width="80" height="50" fill="#18002e" rx="4" transform="rotate(-4,70,80)"/>
+      <rect x="38" y="50" width="80" height="50" fill="#1e0038" rx="4" transform="rotate(2,78,75)"/>
+      <ellipse cx="185" cy="78" rx="26" ry="16" fill="#1a0032"/>
+      <circle cx="185" cy="64" r="14" fill="#c8956a"/>
+      <ellipse cx="185" cy="53" rx="14" ry="7" fill="#3d2010"/>
+      <path d="M179,65 Q182,63 185,65" stroke="#8b5e3c" stroke-width="1.1" fill="none"/>
+      <path d="M187,65 Q190,63 193,65" stroke="#8b5e3c" stroke-width="1.1" fill="none"/>
+      <circle cx="75" cy="40" r="9" fill="#7c3aed" opacity="0.95">
+        <animate attributeName="r" values="9;12;9" dur="1.8s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="75" cy="40" r="16" fill="none" stroke="#b96eff" stroke-width="1.2" opacity="0.3">
+        <animate attributeName="r" values="12;22;12" dur="1.8s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.4;0;0.4" dur="1.8s" repeatCount="indefinite"/>
+      </circle>
+      <text x="75" y="44" text-anchor="middle" fill="white" font-size="10" font-family="Georgia">✦</text>
+      <rect width="300" height="140" fill="url(#dawnG)" rx="14"/>
+    </svg>
+    <div class="body-text" style="margin-bottom:18px;">La estrella morada brilla una última vez.</div>
+    <div id="final-note">
+      <p id="final-typewriter"></p>
+    </div>
+    <div style="margin-top:20px;font-size:26px;animation:starFloat 2.5s ease-in-out infinite;">⭐</div>
+    <button class="back-btn" id="back-final" style="margin-top:20px;">↺ Volver al principio</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STATE & CONFIG
+// ============================================================
+let currentBgMode = 'cosmic'; // 'cosmic', 'heart', 'brain', 'final'
+const state={
+  heartDone:new Set(),
+  brainDone:new Set(),
+  heartComplete:false,
+  brainComplete:false,
+};
+
+// ============================================================
+// BG CANVAS DINÁMICO
+// ============================================================
+const bgC=document.getElementById('bg-canvas'),bgX=bgC.getContext('2d');
+let BW,BH;
+function resizeBG(){BW=bgC.width=window.innerWidth;BH=bgC.height=window.innerHeight;}
+resizeBG();
+window.addEventListener('resize',resizeBG);
+
+const PARTS=[],BFLIES=[];
+class BGParticle{
+  constructor(){this.reset(true);}
+  reset(init){
+    this.x=Math.random()*BW;
+    this.y=init?Math.random()*BH:BH+10;
+    this.vy=-(Math.random()*0.35+0.08);
+    this.vx=(Math.random()-0.5)*0.2;
+    this.base=Math.random()*0.5+0.1;
+    this.tw=Math.random()*Math.PI*2;
+    this.tws=Math.random()*0.03+0.01;
+    this.setTheme();
+  }
+  setTheme() {
+    if(currentBgMode === 'heart') {
+      this.hue = Math.random() < 0.75 ? 340 : 310;
+      this.r = Math.random()*2.4 + 0.6;
+    } else if(currentBgMode === 'brain') {
+      this.hue = Math.random() < 0.75 ? 270 : 290;
+      this.r = Math.random()*2.0 + 0.4;
+    } else if(currentBgMode === 'final') {
+      this.hue = Math.random() < 0.8 ? 45 : 20;
+      this.r = Math.random()*3.0 + 0.8;
+    } else {
+      this.hue = Math.random() < 0.5 ? 285 : 320;
+      this.r = Math.random()*2 + 0.4;
+    }
+  }
+  tick(){this.y+=this.vy;this.x+=this.vx;this.tw+=this.tws;if(this.y<-10)this.reset(false);}
+  draw(){
+    const o=this.base*(0.5+0.5*Math.sin(this.tw));
+    bgX.globalAlpha = currentBgMode === 'final' ? o*1.4 : o;
+    bgX.fillStyle=`hsl(${this.hue},85%,75%)`;
+    bgX.beginPath();bgX.arc(this.x,this.y,this.r,0,Math.PI*2);bgX.fill();
+  }
+}
+class BGButterfly{
+  constructor(){this.restart();}
+  restart(){this.cx=Math.random()*BW;this.cy=Math.random()*BH;this.t=Math.random()*Math.PI*2;this.sp=Math.random()*0.007+0.003;this.rad=Math.random()*55+25;this.sz=Math.random()*4+2;this.life=0;this.maxLife=Math.random()*350+180;this.hue=Math.random()<0.5?285:330;}
+  tick(){this.t+=this.sp;this.x=this.cx+Math.cos(this.t)*this.rad;this.y=this.cy+Math.sin(this.t*2)*(this.rad*0.5);this.life++;if(this.life>this.maxLife)this.restart();}
+  draw(){const o=Math.sin(this.life/this.maxLife*Math.PI)*0.35;bgX.globalAlpha=o;bgX.fillStyle=`hsla(${this.hue},75%,75%,1)`;const wing=Math.abs(Math.sin(this.t*6))*0.8+0.2;bgX.beginPath();bgX.ellipse(this.x-this.sz,this.y,this.sz*1.5*wing,this.sz*0.85,Math.sin(this.t*3)*0.4,0,Math.PI*2);bgX.fill();bgX.beginPath();bgX.ellipse(this.x+this.sz,this.y,this.sz*1.5*wing,this.sz*0.85,-Math.sin(this.t*3)*0.4,0,Math.PI*2);bgX.fill();}
+}
+for(let i=0;i<95;i++)PARTS.push(new BGParticle());
+for(let i=0;i<14;i++)BFLIES.push(new BGButterfly());
+function bgLoop(){bgX.clearRect(0,0,BW,BH);PARTS.forEach(p=>{p.tick();p.draw();});BFLIES.forEach(b=>{b.tick();b.draw();});bgX.globalAlpha=1;requestAnimationFrame(bgLoop);}
+bgLoop();
+
+// ============================================================
+// AUDIO CONTROL INTERACTIVO
+// ============================================================
+let AC=null;
+let isAmbientPlaying = false;
+let ambientTimeout = null;
+
+function getAC(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();return AC;}
+
+function chime(freq,dur=0.7,vol=0.1){
+  try{
+    const ac=getAC(),o=ac.createOscillator(),g=ac.createGain();
+    o.connect(g);g.connect(ac.destination);
+    o.type='sine';o.frequency.value=freq;
+    o.frequency.setValueAtTime(freq,ac.currentTime);
+    o.frequency.exponentialRampToValueAtTime(freq*1.4,ac.currentTime+dur*0.25);
+    g.gain.setValueAtTime(0,ac.currentTime);
+    g.gain.linearRampToValueAtTime(vol,ac.currentTime+0.04);
+    g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+dur);
+    o.start();o.stop(ac.currentTime+dur);
+  }catch(e){}
+}
+
+function chordMagic(){ [[523,0],[659,0.08],[784,0.16],[1047,0.26]].forEach(([f,d])=>setTimeout(()=>chime(f,0.6,0.09),d*1000));}
+function heartChord(){ [[392,0],[494,0.1],[587,0.2],[740,0.32]].forEach(([f,d])=>setTimeout(()=>chime(f,0.8,0.08),d*1000));}
+function brainChord(){ [[440,0],[554,0.1],[659,0.2],[880,0.3]].forEach(([f,d])=>setTimeout(()=>chime(f,0.7,0.08),d*1000));}
+function softChime(freq){chime(freq,1.2,0.06);}
+
+function ambientPlay(){
+  if(!isAmbientPlaying) return;
+  try{
+    const notes=[261,329,392,523,659,784];
+    const f=notes[Math.floor(Math.random()*notes.length)]*(Math.random()<0.25?2:1);
+    chime(f,2.4,0.02);
+    ambientTimeout = setTimeout(ambientPlay, 2200 + Math.random()*2000);
+  }catch(e){}
+}
+
+document.getElementById('audio-toggle-btn').addEventListener('click', function() {
+  if(isAmbientPlaying) {
+    isAmbientPlaying = false;
+    this.innerHTML = '🔇';
+    if(ambientTimeout) clearTimeout(ambientTimeout);
+  } else {
+    isAmbientPlaying = true;
+    this.innerHTML = '🎵';
+    getAC().resume();
+    ambientPlay();
+  }
+});
+
+// ============================================================
+// NOVELA VISUAL CANVA DE PARTÍCULAS
+// ============================================================
+const vnCv=document.getElementById('vn-canvas-bg'),vnX=vnCv.getContext('2d');
+let VW,VH,vnParts=[],vnAnimId=null;
+function resizeVN(){VW=vnCv.width=window.innerWidth;VH=vnCv.height=window.innerHeight;}
+resizeVN();
+
+class VNParticle{
+  constructor(color){this.color=color||`hsl(${285+Math.random()*60},80%,75%)`;this.reset();}
+  reset(){this.x=Math.random()*VW;this.y=VH+10;this.r=Math.random()*3+0.5;this.vy=-(Math.random()*1.3+0.4);this.vx=(Math.random()-0.5)*0.6;this.alpha=Math.random()*0.55+0.2;}
+  tick(){this.y+=this.vy;this.x+=this.vx;if(this.y<-10)this.reset();}
+  draw(){vnX.globalAlpha=this.alpha;vnX.fillStyle=this.color;vnX.beginPath();vnX.arc(this.x,this.y,this.r,0,Math.PI*2);vnX.fill();}
+}
+function startVNParticles(color){
+  stopVNParticles();vnParts=[];
+  for(let i=0;i<65;i++)vnParts.push(new VNParticle(color));
+  resizeVN();
+  function loop(){vnX.clearRect(0,0,VW,VH);vnParts.forEach(p=>{p.tick();p.draw();});vnX.globalAlpha=1;vnAnimId=requestAnimationFrame(loop);}
+  loop();
+}
+function stopVNParticles(){if(vnAnimId){cancelAnimationFrame(vnAnimId);vnAnimId=null;}vnX.clearRect(0,0,VW,VH);}
+
+// ============================================================
+// TYPEWRITER CON MECÁNICA COMPLETAR DE UN CLIC
+// ============================================================
+function typewriter(el,text,speed=26,cb){
+  const twId=Date.now()+Math.random();
+  el.dataset.twId=twId;
+  el.dataset.full=text;
+  el.innerHTML='';
+  let i=0;
+  
+  let interval = setInterval(()=>{
+    if(el.dataset.twId!=twId) { clearInterval(interval); return; }
+    if(i<=text.length){
+      el.innerHTML=text.slice(0,i).replace(/\n/g, '<br>');
+      i++;
+    }else{
+      clearInterval(interval);
+      if(cb)cb();
+    }
+  }, speed);
+  
+  el.dataset.intervalId = interval;
+}
+
+// ============================================================
+// SCREEN MANAGER
+// ============================================================
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const s=document.getElementById(id);
+  if(s)setTimeout(()=>s.classList.add('active'),60);
+  
+  if(id === 's-heart') currentBgMode = 'heart';
+  else if(id === 's-brain') currentBgMode = 'brain';
+  else if(id === 's-final') currentBgMode = 'final';
+  else currentBgMode = 'cosmic';
+  
+  PARTS.forEach(p => p.setTheme());
+  if(id === 's-choose') updateAlbumGrid();
+}
+
+// ============================================================
+// DATA COMPLETA
+// ============================================================
+const HEART_DATA=[
+  {icon:'🎨',label:'La chica que dibuja',color:'#f472b6',speaker:'El corazón dice...',text:'Hay algo en la forma en que tú creas que hace que las cosas normales parezcan especiales. Como si tus manos supieran traducir el mundo de una manera que los demás no podemos ver.\n\nEso vive aquí.'},
+  {icon:'💜',label:'La empatía',color:'#c084fc',speaker:'El corazón dice...',text:'Algunas personas escuchan para responder. Tú escuchas de verdad.\n\nY eso, aunque parezca algo pequeño, es de las cosas más raras y más valiosas que existen en una persona.'},
+  {icon:'✨',label:'Creatividad',color:'#a78bfa',speaker:'El corazón dice...',text:'Tu forma de ver el mundo tiene algo que no se puede copiar. Las ideas que tienes, los detalles que notas, la manera en que haces las cosas.\n\nTodo eso hace que estar cerca tuyo se sienta un poco más interesante.'},
+  {icon:'🍃',label:'Las pequeñas cosas',color:'#86efac',speaker:'El corazón dice...',text:'No siempre son los momentos grandes los que se quedan. A veces es algo pequeño que dijiste, una reacción que tuviste, un detalle que probablemente ni recuerdas.\n\nEsas cosas viven aquí.'},
+  {icon:'🌙',label:'Momentos favoritos',color:'#fda4af',speaker:'El corazón dice...',text:'Es curioso cómo algunos momentos se vuelven favoritos sin que uno lo decida. Solo un día te das cuenta de que ya lo son.\n\nY la mayoría de los míos tienen algo que ver contigo.'},
+  {icon:'😊',label:'La risa',color:'#fbbf24',speaker:'El corazón dice...',text:'Hay risas que se olvidan y otras que se quedan viviendo en un lugar específico. La tuya tiene esa costumbre.\n\nDe quedarse. De aparecer en los recuerdos cuando uno menos lo espera.'},
+  {icon:'🔒',label:'La confianza',color:'#67e8f9',speaker:'El corazón dice...',text:'No con todas las personas se siente igual hablar de las cosas que importan. Contigo hay algo diferente. Como si las palabras se sintieran más seguras.\n\nEse espacio vive aquí.'},
+  {icon:'💌',label:'Algo que nunca te dije',color:'#f9a8d4',speaker:'El corazón dice...',text:'Hay una o dos cosas que pensé decirte y al final no dije. No porque no quisiera.\n\nSolo porque a veces las cosas importantes se sienten difíciles de poner en palabras cuando más importan.'},
+  {icon:'⭐',label:'La estrella morada',color:'#b96eff',speaker:'El corazón dice...',text:'Por alguna razón que todavía no entiendo del todo, hay algo en ti que tiene ese color. El de algo que se siente especial sin necesitar una explicación.\n\nQuizás eso sea suficiente.'},
+  {icon:'🌸',label:'Sin nombre aún',color:'#fca5a5',speaker:'El corazón dice...',text:'No todo necesita nombre para ser real.\n\nHay algo aquí que todavía no lo tiene. Solo sé que existe, que tiene que ver contigo, y que ocupa más espacio del que esperaba.'},
+];
+
+const BRAIN_DATA=[
+  {icon:'💭',label:'Por qué apareces',color:'#c084fc',speaker:'La mente piensa...',text:'No lo entiendo del todo. Puedo estar pensando en cualquier cosa y de repente estás tú, sin aviso, ocupando ese espacio.\n\nEl cerebro elige qué guardar. Y al parecer te eligió a ti muchas veces.'},
+  {icon:'💫',label:'Lo que admiro',color:'#a78bfa',speaker:'La mente piensa...',text:'Hay una lista. Más larga de la que probablemente imaginas.\n\nLa forma en que tratas a las personas. Cómo ves el mundo. Lo que creas. La manera en que eres tú sin disculparte por eso.'},
+  {icon:'💬',label:'Conversaciones',color:'#86efac',speaker:'La mente piensa...',text:'Hay conversaciones que terminan pero no se van del todo. Siguen aquí, repitiéndose de vez en cuando, como si este cerebro no quisiera soltarlas.\n\nVarias de las mías son contigo.'},
+  {icon:'📷',label:'Momentos guardados',color:'#fda4af',speaker:'La mente piensa...',text:'No son momentos grandes. Son pequeños.\n\nUn comentario que hiciste. Una reacción que tuviste. Una mirada al azar. Cosas que no significan nada... excepto que aquí siguen.'},
+  {icon:'🌸',label:'Lo que me hace sonreír',color:'#f9a8d4',speaker:'La mente piensa...',text:'Hay ciertas cosas tuyas que tienen el efecto automático de hacer que aparezca una sonrisa. No hace falta entenderlo.\n\nSolo pasa. Y está bien que pase.'},
+  {icon:'🔍',label:'Curiosidades sobre ti',color:'#67e8f9',speaker:'La mente piensa...',text:'Hay preguntas que tengo sobre ti que nunca he hecho. Cosas que me pregunto sobre cómo ves el mundo.\n\nSobre lo que piensas cuando nadie te está mirando. Sobre la persona que eres cuando estás sola.'},
+  {icon:'🎨',label:'Tu creatividad',color:'#fbbf24',speaker:'La mente piensa...',text:'Este pensamiento aparece seguido: que tienes algo especial en la forma en que creas. Que hay un mundo en tu cabeza que me gustaría entender mejor.\n\nQue las cosas que haces importan más de lo que crees.'},
+  {icon:'🌫️',label:'Preocupaciones',color:'#94a3b8',speaker:'La mente piensa...',text:'A veces me pregunto si estás bien. Si las cosas que cargas son demasiado pesadas. Si tienes con quién hablar de las que importan.\n\nNo siempre sé cómo preguntarlo, pero el pensamiento está aquí.'},
+  {icon:'🤫',label:'Lo que no digo',color:'#b96eff',speaker:'La mente piensa...',text:'Hay una colección de cosas que pensé pero que se quedaron sin decir. No porque no quisiera.\n\nSino porque algunas cosas se sienten grandes y las palabras a veces se quedan cortas.'},
+  {icon:'🔄',label:'El que siempre regresa',color:'#fca5a5',speaker:'La mente piensa...',text:'No importa cuánto tiempo pase. Hay un pensamiento que siempre encuentra la manera de volver.\n\nQue hay algo en ti que es difícil de ignorar. Que eres alguien que ocupa espacio de una manera especial.'},
+];
+
+// ============================================================
+// PANEL DE ÁLBUM DE RECUERDOS (BITÁCORA)
+// ============================================================
+function updateAlbumGrid() {
+  const grid = document.getElementById('album-grid');
+  grid.innerHTML = '';
+  
+  HEART_DATA.forEach((d, i) => {
+    const slot = document.createElement('div');
+    if(state.heartDone.has(i)) {
+      slot.className = 'album-slot unlocked'; slot.innerHTML = d.icon;
+      slot.onclick = (e) => { e.stopPropagation(); heartChord(); openVN(d); };
+    } else { slot.className = 'album-slot'; slot.innerHTML = '❤️'; }
+    grid.appendChild(slot);
+  });
+
+  BRAIN_DATA.forEach((d, i) => {
+    const slot = document.createElement('div');
+    if(state.brainDone.has(i)) {
+      slot.className = 'album-slot unlocked'; slot.innerHTML = d.icon;
+      slot.onclick = (e) => { e.stopPropagation(); brainChord(); openVN(d); };
+    } else { slot.className = 'album-slot'; slot.innerHTML = '🧠'; }
+    grid.appendChild(slot);
+  });
+}
+
+// ============================================================
+// CONTADORES
+// ============================================================
+function buildDots(containerId,n){
+  const c=document.getElementById(containerId);c.innerHTML='';
+  for(let i=0;i<n;i++){const d=document.createElement('div');d.className='cdot';d.id=`${containerId}-${i}`;c.appendChild(d);}
+}
+function lightDot(cid,i){const d=document.getElementById(`${cid}-${i}`);if(d)d.classList.add('lit');}
+function updateCounter(which,n){document.getElementById(`${which}-count-text`).textContent=`${n} / 10`;}
+
+// ============================================================
+// SISTEMA NOVELA VISUAL AVANZADO
+// ============================================================
+const vnOverlay=document.getElementById('vn-overlay');
+let vnCloseCb=null;
+
+function openVN(data,cb){
+  vnCloseCb=cb||null;
+  document.getElementById('vn-aura').style.background=data.color||'#9333ea';
+  document.getElementById('vn-big-icon').textContent=data.icon||'✨';
+  document.getElementById('vn-speaker').textContent=data.speaker||'';
+  document.getElementById('vn-text').innerHTML='';
+  vnOverlay.classList.add('active');
+  startVNParticles(data.color);
+  
+  chime(523,0.4,0.06);
+  setTimeout(()=>{ typewriter(document.getElementById('vn-text'),data.text||'',24); },250);
+}
+
+function closeVN(){
+  vnOverlay.classList.remove('active');
+  stopVNParticles();
+  chime(392,0.4,0.05);
+  if(vnCloseCb){vnCloseCb();vnCloseCb=null;}
+}
+
+vnOverlay.addEventListener('click',function(){
+  const textEl=document.getElementById('vn-text');
+  const fullText = textEl.dataset.full || '';
+  const currentText = textEl.innerHTML.replace(/<br>/g, '\n');
+  
+  // Mecánica instantánea si se clica mientras escribe
+  if(currentText.length < fullText.length){
+    clearInterval(textEl.dataset.intervalId);
+    textEl.innerHTML = fullText.replace(/\n/g, '<br>');
+    return;
+  }
+  closeVN();
+});
+document.getElementById('vn-tap-hint').addEventListener('click', (e)=>{ e.stopPropagation(); vnOverlay.click(); });
+
+// SPECIAL SCENE
+const specialScene=document.getElementById('special-scene');
+function openSpecial(icon,title,text,cb){
+  document.getElementById('ss-icon').textContent=icon;
+  document.getElementById('ss-title').textContent=title;
+  document.getElementById('ss-text').textContent='';
+  specialScene.classList.add('active');
+  chordMagic();
+  setTimeout(()=>typewriter(document.getElementById('ss-text'),text,26),400);
+  document.getElementById('ss-continue').onclick=()=>{
+    specialScene.classList.remove('active');
+    chime(392,0.4,0.05);
+    if(cb)cb();
+  };
+}
+
+const zoomOverlay=document.getElementById('zoom-overlay');
+function zoomTransitionTo(screenId,delay=600){
+  zoomOverlay.classList.add('fading');
+  setTimeout(()=>{ showScreen(screenId); setTimeout(()=>zoomOverlay.classList.remove('fading'),300); },delay);
+}
+
+// POSICIONES COORDENADAS INTERACTIVAS
+const HEART_ZONES=[
+  {x:150,y:72,r:34},{x:90,y:68,r:28},{x:210,y:68,r:28},{x:60,y:115,r:26},{x:240,y:115,r:26},
+  {x:110,y:130,r:26},{x:190,y:130,r:26},{x:82,y:185,r:24},{x:218,y:185,r:24},{x:150,y:218,r:26}
+];
+const BRAIN_ZONES=[
+  {x:90,y:58,r:28},{x:210,y:58,r:28},{x:55,y:108,r:26},{x:245,y:108,r:26},{x:100,y:148,r:26},
+  {x:200,y:148,r:26},{x:70,y:196,r:24},{x:230,y:196,r:24},{x:148,y:80,r:22},{x:150,y:210,r:24}
+];
+
+// GENERADOR DE NODOS INTERACTIVOS (FIXED)
+function buildZones(stageId,zonesId,viewW,viewH,zonePositions,data,doneSet,dotsId,onComplete,chordFn){
+  const stage=document.getElementById(stageId);
+  const container=document.getElementById(zonesId);
+  container.innerHTML='';
+  container.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:50;';
+
+  function placeZones(){
+    const svgEl=stage.querySelector('.organ-main-svg');
+    const rect=svgEl.getBoundingClientRect();
+    const stageRect=stage.getBoundingClientRect();
+    const offX=rect.left-stageRect.left, offY=rect.top-stageRect.top;
+    const scaleX=rect.width/viewW, scaleY=rect.height/viewH;
+
+    container.innerHTML='';
+    data.forEach((d,i)=>{
+      const zp=zonePositions[i];
+      const px=offX+zp.x*scaleX, py=offY+zp.y*scaleY;
+      const r=zp.r*Math.min(scaleX,scaleY);
+
+      const div=document.createElement('div');
+      div.className='zone-hit'+(doneSet.has(i)?' explored':'');
+      div.style.cssText=`
+        left:${px}px;top:${py}px;
+        width:${r*2.2}px;height:${r*2.2}px;
+        transform:translate(-50%,-50%);
+        color:${d.color};
+      `;
+      div.innerHTML=`<span class="zone-icon">${d.icon}</span><span class="zone-label">${d.label}</span>`;
+
+      div.addEventListener('click',(e)=>{
+        e.stopPropagation();
+        if(!div.classList.contains('exploring')){
+          div.classList.add('exploring');
+          softChime(440);
+          
+          const svgZoom=stage.querySelector('.organ-main-svg');
+          const targetScale=Math.min((viewW/2)/zp.x,(viewH/2)/zp.y,3.0);
+          const tx=-(zp.x/viewW-0.5)*rect.width*(targetScale-1);
+          const ty=-(zp.y/viewH-0.5)*rect.height*(targetScale-1);
+          
+          svgZoom.style.transform=`scale(${targetScale}) translate(${tx/targetScale}px,${ty/targetScale}px)`;
+          container.style.opacity='0';
+
+          setTimeout(()=>{
+            chordFn();
+            openVN(d,()=>{
+              svgZoom.style.transform='';
+              container.style.opacity='1';
+              div.classList.remove('exploring');
+
+              if(!doneSet.has(i)){
+                doneSet.add(i);
+                lightDot(dotsId,i);
+                updateCounter(dotsId==='heart-dots'?'heart':'brain',doneSet.size);
+                div.classList.add('explored');
+                if(doneSet.size===10) onComplete();
+              }
+            });
+          },500);
+        }
+      });
+      container.appendChild(div);
+    });
+    // Sincronizar luces en los dots superiores
+    for(let i=0; i<data.length; i++) { if(doneSet.has(i)) lightDot(dotsId,i); }
+  }
+
+  setTimeout(placeZones,150);
+  window.addEventListener('resize',()=>setTimeout(placeZones,150));
+}
+
+function buildHeartZones(){
+  buildZones('heart-stage','heart-zones',300,280,HEART_ZONES,HEART_DATA,state.heartDone,'heart-dots',()=>{
+    if(!state.heartComplete){
+      state.heartComplete=true;
+      setTimeout(()=>openSpecial('❤️','El corazón de Daniel', 'El hada mira todos los fragmentos.\n\nCariño. Risas. Confianza. Pequeños recuerdos.\n\nY algo más.\n\nAlgo que todavía no tiene nombre del todo.\n\nQuizás algunas cosas no necesitan uno.', ()=>checkBothComplete()),700);
+    }
+  }, heartChord);
+}
+
+function buildBrainZones(){
+  buildZones('brain-stage','brain-zones',300,260,BRAIN_ZONES,BRAIN_DATA,state.brainDone,'brain-dots',()=>{
+    if(!state.brainComplete){
+      state.brainComplete=true;
+      setTimeout(()=>openSpecial('🧠','La mente de Daniel', 'El hada observa todos los pensamientos.\n\nDibujos. Ideas. Empatía. Luz.\n\nY una extraña cantidad de recuerdos\nrelacionados con alguien llamada Boo.\n\nCurioso.', ()=>checkBothComplete()),700);
+    }
+  }, brainChord);
+}
+
+function checkBothComplete(){
+  if(state.heartComplete&&state.brainComplete){
+    document.getElementById('btn-final-wrap').classList.remove('hidden');
+    document.getElementById('choose-hint').textContent='✦ Ambos explorados — hay un mensaje esperándote ✦';
+  }
+}
+
+// CHISPAS MENTE
+const sparkIds=['sp1','sp2','sp3','sp4','sp5','sp6'];
+setInterval(()=>{ sparkIds.forEach(id=>{ const el=document.getElementById(id); if(el)el.style.opacity=Math.random()<0.5?'0.8':'0.15'; }); },400);
+
+// INTRO TYPEWRITER
+const INTRO_TEXT=`"Esta noche es diferente.\n\nBoo.\n\nPor una sola noche, puedes entrar en los lugares donde las palabras nunca llegan.\n\nPuedes explorar la mente y el corazón de Daniel.\n\nHay muchas cosas guardadas allí.\n\nAlgunas son recuerdos.\n\nOtras todavía no tienen nombre."`;
+function startIntro(){
+  setTimeout(()=>{ typewriter(document.getElementById('intro-typewriter'),INTRO_TEXT,22,()=>{
+      const btn=document.getElementById('btn-begin');
+      btn.style.opacity='1'; btn.style.pointerEvents='all';
+    });
+  },600);
+}
+
+// NAVEGACIÓN
+document.getElementById('btn-begin').addEventListener('click',()=>{
+  chime(523,0.8,0.1);
+  if(!isAmbientPlaying) { document.getElementById('audio-toggle-btn').click(); }
+  zoomTransitionTo('s-choose');
+});
+
+document.getElementById('choose-heart').addEventListener('click',()=>{
+  const wrap=document.getElementById('choose-heart-svg-wrap');
+  wrap.style.transform='scale(1.12)'; wrap.style.filter='brightness(1.3)';
+  heartChord();
+  setTimeout(()=>{
+    buildDots('heart-dots',10);
+    buildHeartZones();
+    zoomTransitionTo('s-heart',450);
+    setTimeout(()=>{wrap.style.transform='';wrap.style.filter='';},800);
+  },200);
+});
+
+document.getElementById('choose-brain').addEventListener('click',()=>{
+  const wrap=document.getElementById('choose-brain-svg-wrap');
+  wrap.style.transform='scale(1.12)'; wrap.style.filter='brightness(1.3)';
+  brainChord();
+  setTimeout(()=>{
+    buildDots('brain-dots',10);
+    buildBrainZones();
+    zoomTransitionTo('s-brain',450);
+    setTimeout(()=>{wrap.style.transform='';wrap.style.filter='';},800);
+  },200);
+});
+
+document.getElementById('back-heart').addEventListener('click',()=>{ chime(392,0.4,0.07); zoomTransitionTo('s-choose',400); checkBothComplete(); });
+document.getElementById('back-brain').addEventListener('click',()=>{ chime(392,0.4,0.07); zoomTransitionTo('s-choose',400); checkBothComplete(); });
+document.getElementById('go-final').addEventListener('click',()=>{ chordMagic(); zoomTransitionTo('s-final',500); setTimeout(startFinal,900); });
+document.getElementById('back-final').addEventListener('click',()=>{ zoomTransitionTo('s-choose',400); });
+
+// FINAL
+const FINAL_TEXT=`"Ahora conoces algunas de las cosas que viven en su mente y en su corazón.\n\nAlgunas personas llegan sin hacer ruido.\n\nY, sin darse cuenta, terminan ocupando un lugar muy especial.\n\nGracias por existir, Boocita."`;
+function startFinal(){ typewriter(document.getElementById('final-typewriter'),FINAL_TEXT,25); }
+
+window.addEventListener('load',startIntro);
+</script>
+</body>
+</html>
